@@ -1,0 +1,417 @@
+/* src/index.css */
+
+@import "tailwindcss";
+
+/* ── Tokens: DA mode (default) ──────────────── */
+:root {
+  --font-heading: 'Orbitron', sans-serif;
+  --font-body:    'Sora', sans-serif;
+  --font-mono:    'JetBrains Mono', monospace;
+
+  /* Typography formatting */
+  --heading-tracking: 0.03em;
+  --section-title-transform: uppercase;
+
+  --color-bg:      #0A0F1E;
+  --color-surface: #111827;
+  --color-accent:  #38BDF8;
+  --color-text:    #F1F5F9;
+  --color-muted:   #94A3B8;
+  --color-border:  rgba(56, 189, 248, 0.15);
+}
+
+/* ── Tokens: Creative mode ──────────────────── */
+[data-mode="creative"] {
+  --color-bg:      #050510;
+  --color-surface: #0D0D25;
+  --color-accent:  #7C3AED;
+  --color-text:    #F0F0FF;
+  --color-muted:   #A5A5CC;
+  --color-border:  rgba(124, 58, 237, 0.2);
+
+  /* Revert to Creative Mode Typography */
+  --font-heading: 'Space Grotesk', sans-serif;
+  --font-body:    'Inter', sans-serif;
+  --heading-tracking: -0.02em;
+  --section-title-transform: none;
+
+  /* Hide native cursor — InsightCursor renders a custom one */
+  cursor: none;
+}
+
+/* ── Dynamic Typography Rules ───────────────── */
+h1, h2, h3, h4, h5, h6 {
+  letter-spacing: var(--heading-tracking) !important;
+}
+
+h2 {
+  text-transform: var(--section-title-transform) !important;
+}
+
+/* ── Creative mode: semi-transparent sections ─────────────────── */
+/* The 3D canvas is position:fixed at z-index:0 (mounted at App    */
+/* root). Sections get a translucent background so the canvas      */
+/* shows through. position:fixed is only trapped by transform/     */
+/* filter/will-change ancestors — not by position:relative.        */
+[data-mode="creative"] section {
+  background: rgba(5, 5, 16, 0.62);
+}
+
+/* Ensure interactive elements also suppress native cursor in Creative mode */
+[data-mode="creative"] *,
+[data-mode="creative"] a,
+[data-mode="creative"] button,
+[data-mode="creative"] [role="tab"],
+[data-mode="creative"] input,
+[data-mode="creative"] textarea {
+  cursor: none;
+}
+
+/* ── Base Reset ─────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Scrollbar ──────────────────────────────── */
+::-webkit-scrollbar       { width: 6px; }
+::-webkit-scrollbar-track { background: var(--color-bg); }
+::-webkit-scrollbar-thumb { background: var(--color-accent); border-radius: 3px; }
+
+/* ── Canvas (Three.js) ──────────────────────── */
+canvas { display: block; }
+
+/* ═══════════════════════════════════════════════
+   PART 5: Interactive UI Enhancements
+   All transforms + opacity only — no layout thrash
+   ═══════════════════════════════════════════════ */
+
+/* ── Buttons: depth + scale on hover/active ─── */
+button,
+a[href],
+[role="button"] {
+  transition-property: transform, box-shadow, opacity, border-color, color, background;
+  transition-duration: 0.22s;
+  transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+button:hover:not(:disabled),
+[role="button"]:hover {
+  transform: translateY(-1px) scale(1.02);
+}
+
+button:active:not(:disabled),
+[role="button"]:active {
+  transform: translateY(0) scale(0.97);
+  transition-duration: 0.1s;
+}
+
+/* ── Links: animated underline slide-in ──────── */
+a[href]:not([class*="no-underline"]) {
+  position: relative;
+  text-decoration: none;
+}
+
+/* Underline slide effect — exclude nav/button-styled links. 
+   These have their own Framer Motion hover, so they are excluded from the plain link styles below. */
+
+/* For plain inline text links */
+p a[href],
+li a[href] {
+  color: var(--color-accent);
+}
+
+p a[href]::after,
+li a[href]::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 0;
+  height: 1px;
+  background: var(--color-accent);
+  transition: width 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+p a[href]:hover::after,
+li a[href]:hover::after {
+  width: 100%;
+}
+
+/* ── Cards: lift + subtle tilt on hover ──────── */
+article,
+.card {
+  transition: transform 0.28s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+              box-shadow 0.28s ease,
+              border-color 0.28s ease;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform;
+}
+
+/* ── Gyroscope Interaction & Glow Styles ── */
+.gyro-card {
+  position: relative;
+  /* Higher contrast borders and shadow */
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Static gradient overlay to give a crisp lighting feel */
+.gyro-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, transparent 40%);
+  border-radius: inherit;
+}
+
+/* Dynamic soft glow shifting based on device tilt */
+.gyro-card::before {
+  content: '';
+  position: absolute;
+  inset: -100%; /* Large area so the glow can shift smoothly */
+  z-index: 11;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at calc(50% + var(--tilt-x, 0) * -50%) calc(50% + var(--tilt-y, 0) * -50%),
+    rgba(255, 255, 255, 0.08) 0%,
+    transparent 50%
+  );
+  opacity: 1;
+  border-radius: inherit;
+  transition: opacity 0.3s ease;
+}
+
+[data-mode="creative"] .gyro-card::before {
+  background: radial-gradient(
+    circle at calc(50% + var(--tilt-x, 0) * -50%) calc(50% + var(--tilt-y, 0) * -50%),
+    rgba(124, 58, 237, 0.15) 0%,
+    transparent 50%
+  );
+}
+
+/* Note: Framer Motion whileHover on articles takes precedence.
+   This CSS acts as a fallback / enhancement for non-Framer elements. */
+
+/* ── Section entrance: fade + slide up ─────── */
+section {
+  --section-reveal-done: 0;
+}
+
+/* Keyframe for JS-triggered entrance */
+@keyframes sectionReveal {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ── Tilt helper class (applied via JS) ──────── */
+.tilt-card {
+  transition: transform 0.18s ease-out;
+  transform-style: preserve-3d;
+}
+
+/* ── Focus styles — keep accessibility intact ── */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* ── Reduced Motion ─────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration:  0.01ms !important;
+    animation-delay:     0ms    !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  button:hover:not(:disabled),
+  [role="button"]:hover,
+  a[href]:hover {
+    transform: none !important;
+  }
+}
+
+/* ── Mobile: performance + readability improvements ─────────────── */
+@media (max-width: 768px) {
+  /* Disable heavy hover transforms on touch — no hover state on mobile */
+  article,
+  .card {
+    transition: none;
+  }
+  button:hover:not(:disabled) {
+    transform: none;
+  }
+
+  /* ── Stronger text contrast on small screens ── */
+  :root {
+    /* Use very bright muted color for improved contrast */
+    --color-muted: #CBD5E1; 
+  }
+
+  /* ── Section padding: improved rhythm on mobile ── */
+  section {
+    padding-left: 1.25rem !important;
+    padding-right: 1.25rem !important;
+    padding-top: 5rem !important;
+    padding-bottom: 5rem !important;
+  }
+
+  /* ── Headings: keep minimum size legible, slightly bolder ── */
+  h1 { font-size: clamp(2.4rem, 10vw, 3.5rem) !important; font-weight: 800 !important; }
+  h2 { font-size: clamp(1.8rem, 8vw, 2.5rem) !important; font-weight: 700 !important; margin-bottom: 1.5rem !important; }
+  h3 { font-size: clamp(1.1rem, 5vw, 1.3rem) !important; font-weight: 600 !important; }
+
+  /* Slightly increase base font size for better mobile readability */
+  html {
+    font-size: 16px;
+  }
+  
+  p {
+    font-size: 1rem !important;
+    line-height: 1.6 !important;
+    color: var(--color-text) !important; /* Force higher contrast for body text on mobile */
+  }
+
+  /* ── Cards / surfaces: remove excess opacity ── */
+  [style*="border: 1px solid var(--color-border)"],
+  [style*="border:1px solid var(--color-border)"] {
+    border-color: rgba(56, 189, 248, 0.4) !important; /* Brighter borders */
+  }
+  [data-mode="creative"] [style*="border: 1px solid var(--color-border)"],
+  [data-mode="creative"] [style*="border:1px solid var(--color-border)"] {
+    border-color: rgba(124, 58, 237, 0.45) !important;
+  }
+  
+  /* Solidify card backgrounds to prevent washed-out look */
+  article, .card, [role="tabpanel"], [style*="background: var(--color-surface)"], [style*="background:var(--color-surface)"] {
+    background: #111827 !important; /* Solid surface color */
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15) !important;
+  }
+  [data-mode="creative"] article, [data-mode="creative"] .card, [data-mode="creative"] [role="tabpanel"], 
+  [data-mode="creative"] [style*="background: var(--color-surface)"], [data-mode="creative"] [style*="background:var(--color-surface)"] {
+    background: #0D0D25 !important;
+  }
+
+  /* ── Buttons: minimum tap target 48px height for better UX ── */
+  button,
+  a[href][style*="padding"] {
+    min-height: 48px;
+    padding-top: 0.8rem !important;
+    padding-bottom: 0.8rem !important;
+    font-size: 1rem !important;
+  }
+
+  /* ── Social links: remove opacity fade, make them larger ── */
+  .hero-social a, a[aria-label="GitHub"], a[aria-label="LinkedIn"], a[aria-label="Email"] {
+    opacity: 1 !important;
+    font-size: 1rem !important;
+    gap: 0.6rem !important;
+  }
+  
+  a[aria-label="GitHub"] svg, a[aria-label="LinkedIn"] svg, a[aria-label="Email"] svg {
+    width: 22px !important;
+    height: 22px !important;
+  }
+}
+
+/* ── Small mobile (≤ 480px) extra boosts ────────────────────────── */
+@media (max-width: 480px) {
+  :root {
+    --color-muted: #E2E8F0; /* Even brighter on very small screens */
+  }
+
+  section {
+    padding-left: 1.1rem !important;
+    padding-right: 1.1rem !important;
+  }
+}
+
+/* ── Navbar desktop vs hamburger ──────────────────────── */
+@media (max-width: 767px) {
+  .nav-desktop   { display: none !important; }
+  .nav-hamburger { display: flex !important; }
+}
+@media (min-width: 768px) {
+  .nav-desktop   { display: flex !important; }
+  .nav-hamburger { display: none !important; }
+}
+
+/* ── Mode Toggle Tooltip ──────────────────────────────── */
+.toggle-tooltip {
+  opacity: 0;
+  transform: translateX(5px);
+}
+.group:hover .toggle-tooltip {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* ── Keyframe Animations ──────────────────────────────── */
+@keyframes ping {
+  0%, 100% { transform: scale(1); opacity: 0.7; }
+  50%       { transform: scale(1.9); opacity: 0; }
+}
+@keyframes bounce {
+  0%, 100% { transform: translateY(0);   opacity: 0.6; }
+  50%       { transform: translateY(7px); opacity: 1;   }
+}
+@keyframes cursorBlink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+
+/* ── Quantum Orbital Rings & Reactor Animations ── */
+@keyframes orbitRing1 {
+  0%   { transform: rotateX(65deg) rotateY(0deg) rotateZ(0deg); }
+  100% { transform: rotateX(65deg) rotateY(0deg) rotateZ(360deg); }
+}
+@keyframes orbitRing2 {
+  0%   { transform: rotateX(-45deg) rotateY(35deg) rotateZ(0deg); }
+  100% { transform: rotateX(-45deg) rotateY(35deg) rotateZ(-360deg); }
+}
+@keyframes orbitRing3 {
+  0%   { transform: rotateX(25deg) rotateY(-60deg) rotateZ(0deg); }
+  100% { transform: rotateX(25deg) rotateY(-60deg) rotateZ(360deg); }
+}
+@keyframes reactorPulse {
+  0%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 16px rgba(56, 189, 248, 0.6)) drop-shadow(0 0 35px rgba(124, 58, 237, 0.4));
+  }
+  50% {
+    transform: scale(1.08);
+    filter: drop-shadow(0 0 28px rgba(56, 189, 248, 0.85)) drop-shadow(0 0 55px rgba(124, 58, 237, 0.65));
+  }
+}
+@keyframes buttonRingSpin {
+  0%   { transform: rotateX(70deg) rotateZ(0deg); }
+  100% { transform: rotateX(70deg) rotateZ(360deg); }
+}
